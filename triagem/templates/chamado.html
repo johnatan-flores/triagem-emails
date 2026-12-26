@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}{{ c.protocolo }} · Triagem{% endblock %}
+{% block conteudo %}
+<p><a href="/">← Chamados</a></p>
+<h1>{{ c.assunto }}</h1>
+<p class="suave">{{ c.nome }} &lt;{{ c.remetente }}&gt; · {{ c.protocolo }} · <span class="situacao {{ c.situacao }}">{{ situacoes[c.situacao] }}</span></p>
+{% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+<div class="colunas">
+<div>
+  <section><h2>Conversa</h2>
+  {% for m in mensagens %}<article><small>{{ m.recebida_em|data }}</small><pre>{{ m.corpo }}</pre></article>{% endfor %}
+  </section>
+  {% for r in respostas if r.situacao != 'descartada' %}
+  <section>
+  {% if r.situacao == 'pendente' %}
+    <h2><label for="corpo">Resposta sugerida</label></h2>
+    <form method="post" action="/chamados/{{ c.id }}/respostas/{{ r.id }}/aprovar">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <textarea id="corpo" name="corpo" rows="11" required>{{ r.corpo }}</textarea>
+      <div class="acoes"><button>Aprovar e enviar</button>
+      <button class="secundario" formnovalidate formaction="/chamados/{{ c.id }}/respostas/{{ r.id }}/descartar">Encerrar sem responder</button></div>
+    </form>
+  {% else %}
+    <h2>{{ 'Resposta enviada' if r.situacao == 'enviada' else 'Envio não confirmado' }}</h2><pre>{{ r.corpo }}</pre>
+  {% endif %}
+  </section>
+  {% endfor %}
+</div>
+<aside>
+  <section><h2>Classificação</h2>
+  <p><b>{{ rotulos[c.categoria] }}</b><br>Confiança inicial: {{ '%.0f'|format(c.confianca * 100) }}%</p>
+  <p class="suave">{% if motivos %}Termos encontrados: {{ motivos|join(', ') }}{% else %}Nenhum termo conhecido.{% endif %}</p>
+  <form method="post" action="/chamados/{{ c.id }}/categoria">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="categoria">Definir categoria e gerar novo rascunho</label>
+    <select id="categoria" name="categoria">{% for v, n in rotulos.items() %}<option value="{{ v }}" {% if v == c.categoria %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+    <button class="secundario">Aplicar</button>
+  </form></section>
+  {% if dados %}<section><h2>Dados extraídos</h2><dl>{% for k, v in dados.items() %}<dt>{{ k|capitalize }}</dt><dd>{{ v }}</dd>{% endfor %}</dl></section>{% endif %}
+  {% if anexos %}<section><h2>Anexos</h2><ul>{% for a in anexos %}<li>{{ a.nome }}{% if a.recusa %}<small class="alta">Recusado: {{ a.recusa }}</small>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+  <section><h2>Histórico</h2><ul>{% for e in eventos %}<li>{{ e.texto }}<small>{{ e.quando|data }}</small></li>{% endfor %}</ul></section>
+</aside>
+</div>
+{% endblock %}

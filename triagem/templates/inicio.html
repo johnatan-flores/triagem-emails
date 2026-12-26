@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1>Chamados</h1>
+<nav class="filtros" aria-label="Filtrar por situação">
+  <a href="/" {% if not filtro %}aria-current="page"{% endif %}>Todos <b>{{ totais.values()|sum }}</b></a>
+  {% for s, nome in situacoes.items() %}
+  <a href="/?situacao={{ s }}" {% if filtro == s %}aria-current="page"{% endif %}>{{ nome }} <b>{{ totais.get(s, 0) }}</b></a>
+  {% endfor %}
+</nav>
+{% if chamados %}
+<div class="rolagem"><table>
+<thead><tr><th>Assunto</th><th>Categoria</th><th>Prioridade</th><th>Prazo</th><th>Situação</th></tr></thead>
+<tbody>
+{% for c in chamados %}
+<tr>
+  <td><a href="/chamados/{{ c.id }}">{{ c.assunto }}</a><small>{{ c.nome }} · {{ c.protocolo }}</small></td>
+  <td>{{ rotulos[c.categoria] }}</td>
+  <td>{% if c.prioridade == 'alta' %}<span class="alta">Alta</span>{% else %}Normal{% endif %}</td>
+  <td>{{ c.prazo|data }}{% if c.situacao in ('revisar','aguardando') and c.prazo < agora %}<small class="alta">Atrasado</small>{% endif %}</td>
+  <td><span class="situacao {{ c.situacao }}">{{ situacoes[c.situacao] }}</span></td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p>Nenhum chamado aqui.</p>{% endif %}
+{% endblock %}
